@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { genererDevis, telechargerDevis } from "../services/adminService";
 
-function DevisViewer({ commande, devisInitial = null, onDevisGenere }) {
+function DevisViewer({
+  commande,
+  devisInitial = null,
+  onGenerer,
+  onDevisGenere,
+}) {
   const [devis, setDevis] = useState(devisInitial);
   const [chargement, setChargement] = useState(false);
   const [erreur, setErreur] = useState(null);
@@ -16,11 +21,14 @@ function DevisViewer({ commande, devisInitial = null, onDevisGenere }) {
     setChargement(true);
     setErreur(null);
     try {
-      const reponse = await genererDevis(commande.id);
+      const reponse = onGenerer
+        ? await onGenerer()
+        : await genererDevis(commande.id);
       setDevis(reponse.devis);
       onDevisGenere?.(reponse.devis);
-    } catch {
-      setErreur("Génération du devis impossible.");
+    } catch (error) {
+      const message = error?.response?.data?.message;
+      setErreur(message || "Génération du devis impossible.");
     } finally {
       setChargement(false);
     }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  genererDevis,
   getCommande,
   updateCommande,
   telechargerPieceIdentite,
@@ -93,13 +94,7 @@ function ListeDemandes({
   const changerChamp = (champ, valeur) =>
     setFormulaire((actuel) => ({ ...actuel, [champ]: valeur }));
 
-  const enregistrer = async () => {
-    if (!detail || !formulaire) return;
-
-    setEnregistrement(true);
-    setErreurEdition(null);
-    setMessageEdition(null);
-
+  const donneesFormulaire = () => {
     const estLocation =
       detail.type_prestation === "location" ||
       detail.type_prestation === "les_deux";
@@ -126,22 +121,51 @@ function ListeDemandes({
           : Number(formulaire.montant_decoration);
     }
 
+    return donnees;
+  };
+
+  const enregistrer = async ({ silencieux = false } = {}) => {
+    if (!detail || !formulaire) return null;
+
+    setEnregistrement(true);
+    setErreurEdition(null);
+    setMessageEdition(null);
+
     try {
-      const reponse = await updateCommande(detail.id, donnees);
+      const reponse = await updateCommande(detail.id, donneesFormulaire());
       const commande = reponse.commande;
       setDetail(commande);
       setFormulaire(initialiserFormulaire(commande));
-      setMessageEdition("Commande mise à jour.");
+      if (!silencieux) {
+        setMessageEdition("Commande mise à jour.");
+      }
       onRafraichir?.();
+      return commande;
     } catch (error) {
       const details = error.response?.data?.errors;
       const premierMessage = details
         ? Object.values(details).flat()[0]
         : "Enregistrement impossible. Veuillez réessayer.";
       setErreurEdition(premierMessage);
+      return null;
     } finally {
       setEnregistrement(false);
     }
+  };
+
+  // Le devis est calculé à partir des données enregistrées en base. On
+  // enregistre donc d'abord les modifications (montant décoration, dates…)
+  // pour que le PDF reprenne bien le total à jour.
+  const genererLeDevis = async () => {
+    if (!lectureSeule && formulaire) {
+      const commande = await enregistrer({ silencieux: true });
+      if (!commande) {
+        throw new Error("Enregistrement impossible avant la génération du devis.");
+      }
+      return genererDevis(commande.id);
+    }
+
+    return genererDevis(detail.id);
   };
 
   if (chargement) {
@@ -565,6 +589,7 @@ function ListeDemandes({
                 <DevisViewer
                   commande={detail}
                   devisInitial={(detail.devis ?? [])[0] ?? null}
+                  onGenerer={genererLeDevis}
                   onDevisGenere={() => ouvrirDetail(detail.id)}
                 />
               </>
