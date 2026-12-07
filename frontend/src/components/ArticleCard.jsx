@@ -21,7 +21,8 @@ function ArticleCard({
   onModifier,
   onRetirer,
 }) {
-  const [quantiteAjout, setQuantiteAjout] = useState(1);
+  const [quantiteAjout, setQuantiteAjout] = useState("1");
+  const [saisieEnCours, setSaisieEnCours] = useState(null);
   const [edition, setEdition] = useState(false);
   const [agrandie, setAgrandie] = useState(false);
 
@@ -30,41 +31,63 @@ function ArticleCard({
   const stockDisponible = stock !== undefined && stock !== null ? Number(stock) : null;
   const rupture = stockDisponible !== null && stockDisponible <= 0;
   const maximum = max === undefined || max === null ? Infinity : Number(max);
-  const valeurAffichee = enPanier ? Number(quantite) : quantiteAjout;
+  const valeurAffichee = saisieEnCours ?? (enPanier ? String(quantite) : quantiteAjout);
   const champDesactive = enPanier && !edition;
 
   const image = storageUrl(article.photo) || placeholder;
 
   const borner = (valeur) => {
     const minimum = 1;
-    const nombre = Number(valeur);
+    const nombre = Number.parseInt(valeur, 10);
     if (Number.isNaN(nombre)) return minimum;
     return Number.isFinite(maximum)
       ? Math.max(minimum, Math.min(nombre, maximum))
       : Math.max(minimum, nombre);
   };
 
+  // La saisie reste libre (champ vidable) ; la borne min/max est appliquée à la validation.
   const changerQuantite = (valeur) => {
-    const quantiteBornee = borner(valeur);
+    setSaisieEnCours(valeur);
+
+    if (valeur === "") return;
+
+    const nombre = Number.parseInt(valeur, 10);
+    if (Number.isNaN(nombre)) return;
+    const quantiteBornee = borner(nombre);
+
     if (enPanier) {
       onModifier?.(quantiteBornee);
     } else {
-      setQuantiteAjout(quantiteBornee);
+      setQuantiteAjout(String(quantiteBornee));
+    }
+  };
+
+  const normaliserQuantite = () => {
+    const source = saisieEnCours ?? (enPanier ? String(quantite) : quantiteAjout);
+    const quantiteBornee = borner(source);
+    setSaisieEnCours(null);
+    if (enPanier) {
+      onModifier?.(quantiteBornee);
+    } else {
+      setQuantiteAjout(String(quantiteBornee));
     }
   };
 
   const ajouter = () => {
     if (rupture) return;
-    onAdd?.(borner(quantiteAjout));
+    const quantiteBornee = borner(saisieEnCours ?? quantiteAjout);
+    onAdd?.(quantiteBornee);
     // Le sélecteur d'ajout est réinitialisé après l'ajout.
-    setQuantiteAjout(1);
+    setQuantiteAjout("1");
+    setSaisieEnCours(null);
     setEdition(false);
   };
 
   const retirer = () => {
     onRetirer?.();
     setEdition(false);
-    setQuantiteAjout(1);
+    setSaisieEnCours(null);
+    setQuantiteAjout("1");
   };
 
   const basculerPhoto = (event) => {
@@ -137,6 +160,7 @@ function ArticleCard({
             value={valeurAffichee}
             disabled={champDesactive || rupture}
             onChange={(event) => changerQuantite(event.target.value)}
+            onBlur={normaliserQuantite}
             aria-label={`Quantité de ${article.nom}`}
           />
           {enPanier ? (

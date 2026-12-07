@@ -126,6 +126,15 @@
     @endif
 
     <div class="total">
+        Transport :
+        @if($commande->transport)
+            Oui — {{ number_format($montantTransport, 0, ',', ' ') }} FCFA
+        @else
+            Non
+        @endif
+    </div>
+
+    <div class="total">
         Montant total : {{ number_format($montantTotal, 0, ',', ' ') }} FCFA
     </div>
 

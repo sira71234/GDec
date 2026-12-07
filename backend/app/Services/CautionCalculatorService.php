@@ -52,25 +52,39 @@ class CautionCalculatorService
     }
 
     /**
+     * Montant du transport : pris en compte uniquement quand l'option est active.
+     */
+    public function totalTransport(Commande $commande): float
+    {
+        if (! $commande->transport) {
+            return 0.0;
+        }
+
+        return round((float) ($commande->montant_transport ?? 0), 2);
+    }
+
+    /**
      * Détail des montants d'une commande. Source unique utilisée par la
      * confirmation, le récapitulatif PDF et le devis pour éviter tout écart.
      *
-     * @return array{location: float, decoration: float, total: float}
+     * @return array{location: float, decoration: float, transport: float, total: float}
      */
     public function detailTotaux(Commande $commande): array
     {
         $location = $this->totalLocation($commande);
         $decoration = $this->totalDecorationEffectif($commande);
+        $transport = $this->totalTransport($commande);
 
         return [
             'location' => $location,
             'decoration' => $decoration,
-            'total' => round($location + $decoration, 2),
+            'transport' => $transport,
+            'total' => round($location + $decoration + $transport, 2),
         ];
     }
 
     /**
-     * Montant total de la commande (location + décoration effective).
+     * Montant total de la commande (location + décoration effective + transport).
      */
     public function totalGeneral(Commande $commande): float
     {

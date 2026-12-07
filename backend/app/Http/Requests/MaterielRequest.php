@@ -11,12 +11,20 @@ class MaterielRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('categorie_id') && $this->input('categorie_id') === '') {
+            $this->merge(['categorie_id' => null]);
+        }
+    }
+
     public function rules(): array
     {
         // Une route de mise à jour porte un paramètre de route ({materiel}).
         $creation = count($this->route()->parameters()) === 0;
 
         return [
+            'categorie_id' => ['nullable', 'integer', 'exists:categories,id'],
             'nom' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'prix_unitaire' => ['required', 'numeric', 'min:0'],

@@ -14,6 +14,7 @@ class Materiel extends Model
     // commandes passées qui y font référence (contrainte "restrict" en migration).
 
     protected $fillable = [
+        'categorie_id',
         'nom',
         'description',
         'photo',
@@ -26,6 +27,11 @@ class Materiel extends Model
         'prix_unitaire' => 'decimal:2',
         'quantite_stock' => 'integer',
     ];
+
+    public function categorie()
+    {
+        return $this->belongsTo(Categorie::class);
+    }
 
     // Relation N—N vers commandes via la table pivot commande_materiel,
     // avec la quantité choisie comme donnée supplémentaire sur le pivot.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ArticleCard from "./ArticleCard";
 import PhotoUploader from "./PhotoUploader";
 import { usePanier } from "../context/usePanier";
@@ -11,6 +11,13 @@ const TYPES_PIECE = [
   { valeur: "Permis", libelle: "Permis de conduire" },
   { valeur: "Autre", libelle: "Autre pièce" },
 ];
+
+const normaliser = (texte) =>
+  String(texte ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
 
 const dateDuJour = () => new Date().toLocaleDateString("en-CA");
 
@@ -29,6 +36,8 @@ function SectionLocation() {
   const [erreur, setErreur] = useState(null);
   const [messageDispo, setMessageDispo] = useState(null);
   const [verification, setVerification] = useState(false);
+  const [recherche, setRecherche] = useState("");
+  const [ouvertes, setOuvertes] = useState({});
 
   useEffect(() => {
     getMateriels()
@@ -73,6 +82,36 @@ function SectionLocation() {
 
   const quantiteDansPanier = (id) =>
     panierMateriels.find((item) => item.id === id)?.quantite ?? 0;
+
+  const materielsFiltres = useMemo(() => {
+    const terme = normaliser(recherche);
+    if (!terme) return materiels;
+    return materiels.filter((m) => normaliser(m.nom).includes(terme));
+  }, [materiels, recherche]);
+
+  const groupes = useMemo(() => {
+    const map = new Map();
+    for (const materiel of materielsFiltres) {
+      const nomCategorie = materiel.categorie?.nom || "Sans catégorie";
+      const cle = materiel.categorie?.id ? `cat-${materiel.categorie.id}` : "sans-categorie";
+      if (!map.has(cle)) {
+        map.set(cle, { cle, nom: nomCategorie, articles: [] });
+      }
+      map.get(cle).articles.push(materiel);
+    }
+
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.cle === "sans-categorie") return 1;
+      if (b.cle === "sans-categorie") return -1;
+      return a.nom.localeCompare(b.nom, "fr");
+    });
+  }, [materielsFiltres]);
+
+  const basculerGroupe = (cle) => {
+    setOuvertes((actuel) => ({ ...actuel, [cle]: actuel[cle] === false }));
+  };
+
+  const estOuvert = (cle) => ouvertes[cle] !== false;
 
   return (
     <section className="bg-white py-8 border-t-4 border-emerald-700">
@@ -160,20 +199,66 @@ function SectionLocation() {
         </div>
       </div>
 
-      {/* Grille du matériel */}
-      <div className="grid grid-cols-1 gap-4 px-6 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+      {/* Recherche */}
+      <div className="max-w-5xl mx-auto px-6 mb-6">
+        <label className="block text-sm font-semibold text-gray-700 mb-1">
+          Rechercher un article
+        </label>
+        <input
+          type="search"
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+          placeholder="Ex. : table, chaise, vaisselle…"
+          className="w-full border border-gray-300 rounded-lg px-3 py-2"
+        />
+      </div>
+
+      <div className="px-6 space-y-4">
         {chargement && <p className="text-gray-500">Chargement du matériel…</p>}
         {erreur && <p className="text-red-600">{erreur}</p>}
-        {materiels.map((materiel) => (
-          <ArticleCard
-            key={materiel.id}
-            article={materiel}
-            prix={materiel.prix_unitaire}
-            quantite={quantiteDansPanier(materiel.id)}
-            onAdd={(quantite) => addMateriel(materiel, quantite)}
-            onModifier={(quantite) => updateQuantiteMateriel(materiel.id, quantite)}
-            onRetirer={() => removeMateriel(materiel.id)}
-          />
+
+        {!chargement && !erreur && groupes.length === 0 && (
+          <p className="text-gray-500">
+            {recherche
+              ? "Aucun article ne correspond à votre recherche."
+              : "Aucun matériel disponible pour le moment."}
+          </p>
+        )}
+
+        {groupes.map((groupe) => (
+          <div key={groupe.cle} className="border border-emerald-100 rounded-xl overflow-hidden">
+            <button
+              type="button"
+              onClick={() => basculerGroupe(groupe.cle)}
+              className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-emerald-50 hover:bg-emerald-100 text-left"
+            >
+              <span className="font-semibold text-emerald-800">
+                {groupe.nom}
+                <span className="ml-2 text-sm font-normal text-emerald-700">
+                  ({groupe.articles.length})
+                </span>
+              </span>
+              <span className="text-emerald-700 text-lg" aria-hidden="true">
+                {estOuvert(groupe.cle) ? "−" : "+"}
+              </span>
+            </button>
+
+            {estOuvert(groupe.cle) && (
+              <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+                {groupe.articles.map((materiel) => (
+                  <ArticleCard
+                    key={materiel.id}
+                    article={materiel}
+                    prix={materiel.prix_unitaire}
+                    quantite={quantiteDansPanier(materiel.id)}
+                    onAdd={(quantite) => addMateriel(materiel, quantite)}
+                    onModifier={(quantite) => updateQuantiteMateriel(materiel.id, quantite)}
+                    onRetirer={() => removeMateriel(materiel.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         ))}
       </div>
     </section>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminAuthController;
+use App\Http\Controllers\Api\AdminCategorieController;
 use App\Http\Controllers\Api\AdminCommandeController;
 use App\Http\Controllers\Api\AdminContenuVitrineController;
 use App\Http\Controllers\Api\AdminElementDecorController;
@@ -23,6 +24,7 @@ Route::get('/user', function (Request $request) {
 // Routes publiques du catalogue.
 Route::prefix('catalogue')->group(function () {
     Route::get('/', [CatalogueController::class, 'index']);
+    Route::get('/categories', [CatalogueController::class, 'categories']);
     Route::get('/materiels', [CatalogueController::class, 'materiels']);
     Route::get('/prestations-decoration', [CatalogueController::class, 'prestationsDecoration']);
     Route::get('/elements-decor', [CatalogueController::class, 'elementsDecor']);
@@ -74,6 +76,11 @@ Route::middleware('auth:sanctum')->group(function () {
         // --- Catalogue : gestion par l'administrateur ---
         // Les mises à jour acceptent POST en plus de PUT/PATCH afin de supporter
         // l'upload de fichier multipart (PHP ne peuple pas $_FILES sur un vrai PUT).
+        Route::get('/categories', [AdminCategorieController::class, 'index']);
+        Route::post('/categories', [AdminCategorieController::class, 'store']);
+        Route::match(['put', 'patch', 'post'], '/categories/{categorie}', [AdminCategorieController::class, 'update']);
+        Route::delete('/categories/{categorie}', [AdminCategorieController::class, 'destroy']);
+
         Route::get('/materiels', [AdminMaterielController::class, 'index']);
         Route::post('/materiels', [AdminMaterielController::class, 'store']);
         Route::match(['put', 'patch', 'post'], '/materiels/{materiel}', [AdminMaterielController::class, 'update']);

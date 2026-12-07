@@ -26,6 +26,7 @@ class PdfGeneratorService
             'commande' => $commande,
             'montantLocation' => $totaux['location'],
             'montantDecoration' => $totaux['decoration'],
+            'montantTransport' => $totaux['transport'],
             'montantTotal' => $totaux['total'],
         ]);
 
@@ -48,7 +49,7 @@ class PdfGeneratorService
      * Retourne le chemin relatif du fichier généré.
      */
     /**
-     * @param  array{location: float, decoration: float, total: float}  $totaux
+     * @param  array{location: float, decoration: float, transport: float, total: float}  $totaux
      */
     public function genererDevis(Commande $commande, array $totaux): string
     {
@@ -58,6 +59,7 @@ class PdfGeneratorService
             'commande' => $commande,
             'montantLocation' => $totaux['location'],
             'montantDecoration' => $totaux['decoration'],
+            'montantTransport' => $totaux['transport'],
             'montantTotal' => $totaux['total'],
         ]);
 

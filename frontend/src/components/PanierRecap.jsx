@@ -1,6 +1,18 @@
+import { useState } from "react";
 import { usePanier } from "../context/usePanier";
 
 function Ligne({ nom, quantite, prix, onQuantiteChange, onRemove }) {
+  const [saisie, setSaisie] = useState(null);
+
+  const valeur = saisie ?? String(quantite);
+
+  const normaliser = () => {
+    const nombre = Number.parseInt(valeur, 10);
+    const quantiteFinale = Number.isNaN(nombre) || nombre < 1 ? 1 : nombre;
+    setSaisie(null);
+    onQuantiteChange(quantiteFinale);
+  };
+
   return (
     <div className="flex items-center justify-between gap-3 py-2 border-b border-gray-100">
       <span className="grow text-gray-800">{nom}</span>
@@ -9,8 +21,17 @@ function Ligne({ nom, quantite, prix, onQuantiteChange, onRemove }) {
           <input
             type="number"
             min="1"
-            value={quantite}
-            onChange={(e) => onQuantiteChange(Number(e.target.value))}
+            value={valeur}
+            onChange={(e) => {
+              const brut = e.target.value;
+              setSaisie(brut);
+              if (brut === "") return;
+              const nombre = Number.parseInt(brut, 10);
+              if (!Number.isNaN(nombre) && nombre >= 1) {
+                onQuantiteChange(nombre);
+              }
+            }}
+            onBlur={normaliser}
             className="w-16 border border-gray-300 rounded-md px-2 py-1 text-center"
           />
         </div>

@@ -15,6 +15,11 @@ export async function getMateriels() {
   return asArray(data);
 }
 
+export async function getCategories() {
+  const { data } = await api.get("/catalogue/categories");
+  return asArray(data);
+}
+
 export async function getPrestationsDecoration() {
   const { data } = await api.get("/catalogue/prestations-decoration");
   return asArray(data);

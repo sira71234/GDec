@@ -23,7 +23,7 @@ const COULEURS_STATUT = {
 const LIBELLES_TYPE = {
   location: "Location",
   decoration: "Décoration",
-  les_deux: "Location + Décoration",
+  les_deux: "Location et décoration",
 };
 
 const fcfa = (valeur) =>
@@ -55,6 +55,8 @@ const initialiserFormulaire = (commande) => ({
   date_evenement: versDateInput(commande.date_evenement),
   duree_decoration: commande.duree_decoration ?? "",
   montant_decoration: commande.montant_decoration ?? "",
+  transport: Boolean(commande.transport),
+  montant_transport: commande.montant_transport ?? "",
 });
 
 function ListeDemandes({
@@ -102,7 +104,14 @@ function ListeDemandes({
       detail.type_prestation === "decoration" ||
       detail.type_prestation === "les_deux";
 
-    const donnees = { statut: formulaire.statut };
+    const donnees = {
+      statut: formulaire.statut,
+      transport: Boolean(formulaire.transport),
+      montant_transport:
+        formulaire.transport && formulaire.montant_transport !== ""
+          ? Number(formulaire.montant_transport)
+          : null,
+    };
 
     if (estLocation) {
       donnees.date_debut_location = formulaire.date_debut_location || null;
@@ -418,7 +427,25 @@ function ListeDemandes({
                   </div>
                 )}
 
-                <div className="mb-4 bg-emerald-50 border border-emerald-100 rounded-lg p-3 text-sm text-gray-800">
+                <div className="mb-4 bg-emerald-50 border border-emerald-100 rounded-lg p-3 text-sm text-gray-800 space-y-1">
+                  {(detail.type_prestation === "location" ||
+                    detail.type_prestation === "les_deux") && (
+                    <p>
+                      <strong>Sous-total location :</strong> {fcfa(detail.montant_location)}
+                    </p>
+                  )}
+                  {(detail.type_prestation === "decoration" ||
+                    detail.type_prestation === "les_deux") && (
+                    <p>
+                      <strong>Sous-total décoration :</strong> {fcfa(detail.montant_decoration_effectif)}
+                    </p>
+                  )}
+                  <p>
+                    <strong>Transport :</strong>{" "}
+                    {detail.transport
+                      ? `Oui — ${fcfa(detail.montant_transport_effectif ?? detail.montant_transport)}`
+                      : "Non"}
+                  </p>
                   <p>
                     <strong>Total général :</strong> {fcfa(detail.montant_total)}
                   </p>
@@ -530,6 +557,43 @@ function ListeDemandes({
                           </div>
                         </>
                       )}
+
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">
+                          Transport
+                        </label>
+                        <select
+                          value={formulaire.transport ? "oui" : "non"}
+                          onChange={(e) => {
+                            const oui = e.target.value === "oui";
+                            changerChamp("transport", oui);
+                            if (!oui) {
+                              changerChamp("montant_transport", "");
+                            }
+                          }}
+                          className="w-full border border-gray-300 rounded-lg px-2 py-1.5"
+                        >
+                          <option value="non">Non</option>
+                          <option value="oui">Oui</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">
+                          Montant transport (FCFA)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          placeholder={formulaire.transport ? "Saisir le montant" : "Transport non inclus"}
+                          value={formulaire.montant_transport}
+                          onChange={(e) =>
+                            changerChamp("montant_transport", e.target.value)
+                          }
+                          disabled={!formulaire.transport}
+                          className="w-full border border-gray-300 rounded-lg px-2 py-1.5 disabled:bg-gray-100 disabled:text-gray-500"
+                        />
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 mt-3">

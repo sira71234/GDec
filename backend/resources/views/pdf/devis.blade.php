@@ -34,7 +34,15 @@
         @if($commande->client->adresse)
             <strong>Adresse :</strong> {{ $commande->client->adresse }}<br>
         @endif
-        <strong>Type de prestation :</strong> {{ ucfirst(str_replace('_', ' ', $commande->type_prestation)) }}
+        <strong>Type de prestation :</strong>
+        @php
+            $types = [
+                'location' => 'Location',
+                'decoration' => 'Décoration',
+                'les_deux' => 'Location et décoration',
+            ];
+        @endphp
+        {{ $types[$commande->type_prestation] ?? ucfirst(str_replace('_', ' ', $commande->type_prestation)) }}
     </div>
 
     @if(in_array($commande->type_prestation, ['location', 'les_deux']))
@@ -124,6 +132,14 @@
                 {{ number_format($montantDecoration, 0, ',', ' ') }} FCFA
             </p>
         @endif
+        <p>
+            Transport :
+            @if($commande->transport)
+                Oui — {{ number_format($montantTransport, 0, ',', ' ') }} FCFA
+            @else
+                Non
+            @endif
+        </p>
     </div>
 
     <div class="total">

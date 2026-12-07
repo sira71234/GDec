@@ -16,7 +16,7 @@ class AdminMaterielController extends Controller
     public function index(): JsonResponse
     {
         return response()->json(
-            Materiel::orderBy('nom')->get(),
+            Materiel::with('categorie:id,nom')->orderBy('nom')->get(),
         );
     }
 
@@ -30,7 +30,7 @@ class AdminMaterielController extends Controller
 
         return response()->json([
             'message' => 'Matériel ajouté au catalogue.',
-            'materiel' => $materiel,
+            'materiel' => $materiel->load('categorie:id,nom'),
         ], 201);
     }
 
@@ -47,7 +47,7 @@ class AdminMaterielController extends Controller
 
         return response()->json([
             'message' => 'Matériel mis à jour.',
-            'materiel' => $materiel->fresh(),
+            'materiel' => $materiel->fresh()->load('categorie:id,nom'),
         ]);
     }
 

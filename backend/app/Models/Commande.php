@@ -20,6 +20,8 @@ class Commande extends Model
         'statut',                // enum: en_attente / valide / refuse
         'montant_caution',
         'montant_decoration',
+        'transport',
+        'montant_transport',
         'date_debut_location',
         'date_fin_location',
         'date_evenement',
@@ -36,6 +38,8 @@ class Commande extends Model
     protected $casts = [
         'montant_caution' => 'decimal:2',
         'montant_decoration' => 'decimal:2',
+        'transport' => 'boolean',
+        'montant_transport' => 'decimal:2',
         'date_debut_location' => 'date',
         'date_fin_location' => 'date',
         'date_evenement' => 'date',

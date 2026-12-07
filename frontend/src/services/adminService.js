@@ -150,6 +150,28 @@ export async function getDisponibilites(params = {}) {
   return asArray(data);
 }
 
+// --- Catégories (matériels de location) ---
+
+export async function getAdminCategories() {
+  const { data } = await api.get("/admin/categories");
+  return asArray(data);
+}
+
+export async function createCategorie(donnees) {
+  const { data } = await api.post("/admin/categories", donnees);
+  return data;
+}
+
+export async function updateCategorie(id, donnees) {
+  const { data } = await api.post(`/admin/categories/${id}`, donnees);
+  return data;
+}
+
+export async function deleteCategorie(id) {
+  const { data } = await api.delete(`/admin/categories/${id}`);
+  return data;
+}
+
 // --- Gestion du catalogue (matériels / prestations / éléments) ---
 // Les mises à jour sont envoyées en POST multipart (upload de photo) : les routes
 // Laravel acceptent POST en plus de PUT/PATCH sur les endpoints de mise à jour.

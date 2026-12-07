@@ -158,7 +158,16 @@ class AdminCommandeController extends Controller
             'date_evenement' => ['sometimes', 'nullable', 'date'],
             'duree_decoration' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'montant_decoration' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'transport' => ['sometimes', 'boolean'],
+            'montant_transport' => ['sometimes', 'nullable', 'numeric', 'min:0'],
         ]);
+
+        if (array_key_exists('transport', $donnees) && ! $donnees['transport']) {
+            $donnees['montant_transport'] = null;
+        }
+        if (($donnees['transport'] ?? $commande->transport) === false) {
+            $donnees['montant_transport'] = null;
+        }
 
         $champs = array_keys($donnees);
         $avant = $commande->only($champs);
@@ -199,11 +208,14 @@ class AdminCommandeController extends Controller
      */
     private function avecTotaux(Commande $commande): array
     {
+        $totaux = $this->calculateur->detailTotaux($commande);
+
         return array_merge($commande->toArray(), [
-            'montant_location' => $this->calculateur->totalLocation($commande),
+            'montant_location' => $totaux['location'],
             'montant_decoration_calcule' => $this->calculateur->totalDecoration($commande),
-            'montant_decoration_effectif' => $this->calculateur->totalDecorationEffectif($commande),
-            'montant_total' => $this->calculateur->totalGeneral($commande),
+            'montant_decoration_effectif' => $totaux['decoration'],
+            'montant_transport_effectif' => $totaux['transport'],
+            'montant_total' => $totaux['total'],
         ]);
     }
 
